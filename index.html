@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070a1f">
+<title>Two Years Among the Stars</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg1:#0b0a24; --bg2:#2a1a5e; --ink:#f3ecff; --soft:#b9b0e0;
+    --accent:#ffb8d9; --gold:#ffe3a3; --card:rgba(20,16,60,.62); --line:rgba(255,255,255,.14);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    background:
+      radial-gradient(ellipse 90% 55% at 50% -8%,rgba(255,206,110,.34),transparent 62%),
+      radial-gradient(ellipse 70% 45% at 100% 100%,rgba(255,170,120,.16),transparent 60%),
+      radial-gradient(ellipse 60% 40% at 0% 70%,rgba(255,184,217,.10),transparent 60%),
+      radial-gradient(ellipse at 50% 0%,var(--bg2),var(--bg1) 70%) fixed;
+    color:var(--ink); font-family:'Cormorant Garamond',Georgia,serif; font-size:20px; line-height:1.55;
+    transition:background 1.6s ease; overflow-x:hidden;
+  }
+  body.storm{--bg1:#05060f;--bg2:#161a3a;--accent:#9db7ff}
+  body.dawn{--bg1:#1a0f2e;--bg2:#6a2f5c;--accent:#ffc4a1}
+  canvas#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+  main{position:relative;z-index:1;max-width:680px;margin:0 auto;padding:28px 20px 90px}
+  .script{font-family:'Caveat',cursive}
+
+  /* progress path */
+  #path{display:flex;justify-content:center;align-items:center;gap:0;margin:6px 0 26px;flex-wrap:nowrap}
+  .node{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--soft);background:transparent;transition:.6s;flex:none}
+  .node.done{background:var(--gold);border-color:var(--gold);box-shadow:0 0 12px var(--gold)}
+  .node.now{border-color:var(--accent);box-shadow:0 0 10px var(--accent);animation:pulse 2s infinite}
+  .link{height:1.5px;width:26px;background:var(--line);flex:none}
+  .link.done{background:var(--gold)}
+  @keyframes pulse{50%{transform:scale(1.35)}}
+
+  .card{background:var(--card);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    border:1px solid var(--line);border-radius:22px;padding:30px 26px;box-shadow:0 10px 50px rgba(0,0,0,.35);
+    animation:rise .9s ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+  .kicker{font-family:'Caveat',cursive;color:var(--accent);font-size:26px;margin:0 0 2px}
+  h1,h2{font-weight:600;margin:0 0 14px;line-height:1.15}
+  h1{font-size:2.5rem} h2{font-size:2rem}
+  p{margin:0 0 14px}
+  .soft{color:var(--soft)}
+  .center{text-align:center}
+
+  button{font:inherit;cursor:pointer;color:var(--ink)}
+  .btn{display:inline-block;margin-top:10px;padding:12px 28px;border-radius:999px;border:1px solid var(--accent);
+    background:linear-gradient(135deg,rgba(255,184,217,.25),rgba(157,183,255,.2));font-size:1.05rem;letter-spacing:.03em;transition:.3s}
+  .btn:hover{transform:translateY(-2px);box-shadow:0 0 24px rgba(255,184,217,.35)}
+  .btn.ghost{background:none;border-color:var(--line);font-size:.95rem;padding:8px 18px;color:var(--soft)}
+
+  .q{margin-top:26px;padding-top:22px;border-top:1px dashed var(--line)}
+  .q .label{font-family:'Caveat',cursive;font-size:24px;color:var(--gold)}
+  .q .prompt{font-size:1.15rem;margin:4px 0 14px}
+  .opt{display:block;width:100%;text-align:left;margin:0 0 10px;padding:13px 16px;border-radius:14px;
+    background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:1.05rem;transition:.25s}
+  .opt:hover:not(:disabled){background:rgba(255,255,255,.11);border-color:var(--accent)}
+  .opt.wrong{animation:shake .45s;border-color:#ff8fa3;background:rgba(255,120,150,.12)}
+  .opt.right{border-color:var(--gold);background:rgba(255,227,163,.16);box-shadow:0 0 20px rgba(255,227,163,.25)}
+  @keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+  .field{display:flex;gap:10px;flex-wrap:wrap}
+  .field input{flex:1;min-width:160px;padding:12px 16px;border-radius:14px;border:1px solid var(--line);
+    background:rgba(255,255,255,.07);color:var(--ink);font:inherit;font-size:1.05rem;outline:none}
+  .field input:focus{border-color:var(--accent)}
+  .field .btn{margin:0}
+  .msg{min-height:1.6em;margin-top:10px;font-style:italic;color:var(--accent)}
+  .hint{margin-top:8px;color:var(--soft);font-size:.98rem}
+  .win{margin-top:18px;animation:rise .8s both}
+  .win .note{color:var(--gold);font-size:1.1rem}
+  .reveal{margin:16px 0 6px;text-align:center}
+  .reveal img{max-width:100%;max-height:70vh;border-radius:16px;border:1px solid var(--line);box-shadow:0 0 40px rgba(255,184,217,.25);animation:rise 1.2s both}
+  .reveal video{width:100%;max-height:70vh;border-radius:16px;border:1px solid var(--line);background:#000;box-shadow:0 0 40px rgba(255,214,120,.3);animation:rise 1.2s both}
+  .reveal figcaption{font-family:'Caveat',cursive;color:var(--accent);font-size:22px;margin-top:8px}
+
+  /* poem + letter */
+  .poem{font-style:italic;font-size:1.3rem;line-height:1.85;text-align:center;margin:22px 0}
+  .poem .ln{display:block;opacity:0;animation:fade 1.4s ease forwards}
+  .poem .gap{height:.9em;display:block}
+  @keyframes fade{to{opacity:1}}
+  .letter p{opacity:0;animation:fade 1.6s ease forwards;font-size:1.12rem}
+  .sign{font-family:'Caveat',cursive;font-size:2rem;color:var(--accent);text-align:right;opacity:0;animation:fade 2s ease forwards}
+
+  .video{margin:20px 0;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#000}
+  .video video{display:block;width:100%}
+  .video .ph{padding:34px 18px;text-align:center;color:var(--soft)}
+
+  .bigdate{font-size:3.2rem;text-align:center;color:var(--gold);text-shadow:0 0 30px rgba(255,227,163,.5);margin:6px 0}
+  .fx{position:fixed;pointer-events:none;z-index:5;font-size:22px;animation:floatup 3.4s ease-out forwards}
+  @keyframes floatup{from{opacity:1;transform:translateY(0) scale(.8)}to{opacity:0;transform:translateY(-70vh) scale(1.5)}}
+  /* mobile-first tuning */
+  html{-webkit-text-size-adjust:100%}
+  body{min-height:100vh;min-height:100dvh;-webkit-tap-highlight-color:transparent}
+  main{padding-top:max(22px,env(safe-area-inset-top));padding-bottom:max(70px,env(safe-area-inset-bottom));
+       padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  .btn,.opt,.field input{min-height:50px;touch-action:manipulation}
+  .field input{font-size:16px}              /* stops iOS zooming into the field */
+  .field .btn{flex:1 1 100%}
+  .gate{min-height:calc(100dvh - 120px);display:flex;flex-direction:column;justify-content:center}
+  .lock{font-size:3rem;text-align:center;margin-bottom:4px;animation:pulse 3s infinite}
+  .gate .hintbox{margin:16px 0 18px;padding:14px 16px;border-radius:14px;background:rgba(255,227,163,.08);
+    border:1px dashed rgba(255,227,163,.45);text-align:left}
+  .gate .hintbox .label{font-family:'Caveat',cursive;font-size:22px;color:var(--gold);display:block}
+  .gate input{text-align:center;letter-spacing:.12em;font-size:18px}
+  .gate.shake .card{animation:shake .45s}
+  footer{margin-top:30px;text-align:center;font-size:.85rem;color:var(--soft)}
+  @media (max-width:520px){body{font-size:18.5px}h1{font-size:2.1rem}.card{padding:24px 18px}.link{width:16px}}
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<main>
+  <div id="path" aria-hidden="true"></div>
+  <div id="stage"></div>
+  <footer id="foot"></footer>
+</main>
+
+<script>
+/* =====================================================================
+   EDIT THIS BLOCK — everything personal lives here.
+   (Sample content is placeholder; swap in your real memories.)
+   Question types:
+     mcq    -> options[], answer = index of correct option
+     riddle -> answers[] = accepted words (lowercase, matched loosely)
+   ===================================================================== */
+const CONFIG = {
+  passcode: "chillout",     // first-page password (spaces/caps ignored)
+  passHint: "What did I say to you when you first said “I love you”?",
+  to: "Mainak",             // his name / nickname
+  from: "Gina",
+  video: "video.mp4",       // put your video file next to this page; placeholder shows if missing
+  wrong: [                  // gentle & funny lines for wrong answers
+    "Hmm… that's what you'd say if you were NOT listening on our dates. 😌",
+    "Close, but the universe says no. Try again, my love.",
+    "Plot twist: wrong. I forgive you. Once.",
+    "Be honest, did you just pick the one with the nicest wording? 🤭",
+    "The stars are giggling. Try another.",
+    "Nope! But I love you anyway. Again?"
+  ],
+  chapters: [
+    {
+      id:"intro", mood:"", kicker:"Chapter 1 · Memory Lane",
+      title:"Where it all began",
+      text:`<p>Before there was an “us”, there was a first hello, a first laugh, and a feeling I didn't have a name for yet.</p>
+            <p>We had only known each other a few days, and somehow I already missed you in a way that scared me a little (and made me smile a lot).</p>`,
+      q:{type:"mcq", label:"First question",
+         prompt:"What was the date I confessed my attachment to you?",
+         options:["16th November 2024","25th November 2024","8th November 2024","13th November 2024"], answer:0,
+         hints:["We had only known each other a few days.","It was a Saturday in the middle of the month."],
+         wrongMsgs:[null,
+           "Too late! By then I'd already told you I was falling for you. 😌",
+           "Too early. Back then I was still pretending to be cool. 😏",
+           "Warmer… but I was still acting calm on that day. 🤭"]},
+      win:"Yes. That was the moment the first star lit up.",
+      reveal:{src:"memory1.jpg", caption:""}   // image shown after he answers correctly
+    },
+    {
+      id:"firstdate", mood:"", kicker:"Chapter 2 · Memory Lane",
+      title:"Our first meal together",
+      text:`<p>Some things you plan. Some just happen, and you realise afterwards that your whole life tilted a little.</p>
+            <p>The first time we sat down to eat together, I was nervous, and happy, and trying very hard to look normal.</p>`,
+      q:{type:"riddle", label:"A little riddle",
+         prompt:"I'm hot, I'm thicc and I'm filled with variation. What was the first meal we shared together?",
+         answers:["pizza","pizzas","a pizza","piza"],
+         hints:["I'm round, and we shared me in slices.","I come with cheese that stretches, and everyone argues about the toppings."]},
+      win:"Pizza! Of course. Second star: lit. 🍕✨"
+    },
+    {
+      id:"glance", mood:"", kicker:"Chapter 3 · Memory Lane",
+      title:"The very first glance",
+      text:`<p>The first time I saw you, my brain had a lot to say, and it said all of it in about three seconds.</p>`,
+      q:{type:"mcq", label:"A mind-reading question",
+         prompt:"What do you think was the first thought I had when I saw you?",
+         options:["“Waduh, so tall, who this?”","“Ooh, he kinda cute.”","“Is he too young for me?”","“Why tf is he calling me didi?”"], answer:1,
+         hints:["It was a compliment, even if I tried to hide it.","I noticed how you looked before I noticed how tall you were."],
+         wrongMsgs:["Tall, yes. But that's not what my brain said first. 😌",null,
+           "Okay, that thought did visit… but not first. Rude of you to bring it up. 🙄",
+           "Hahaha, that one came later, and it came with feelings. 😤"]},
+      win:"Ooh, he kinda cute. Yes. 😳 Here's a little present for guessing right 🎁",
+      reveal:{video:"meet.mp4", caption:"A little present for you 🎁"}
+    },
+    {
+      id:"storm", mood:"storm", kicker:"Chapter 4 · The Storm",
+      title:"When the sky went quiet",
+      text:`<p>Not every night was starry. There were nights it rained, and I want you to know I remember every one, and I remember who stayed.</p>`,
+      poemTitle:"Not Our First Time",
+      poem:[
+        "Hardly a few days in,","and the world already had plans for us.","Work took our hours.","People took our time.","The universe kept moving the pieces,","as though it hadn't decided yet","whether to let us be.","",
+        "It felt unfair.","It still does.","We had only just begun,","and already we were learning","the long, quiet art of missing each other.","",
+        "These months were not gentle.","They arrived like weather, uninvited,","and there were days I had no words,","days I asked the sky","why something this good","had to be this hard.","",
+        "But here is what I keep returning to:","maybe the universe knew","we never needed much time.","Not a month. Not even a week.","I knew you the way you know a song","you have never heard,","and somehow remember every word.","",
+        "So I think this is not our first lifetime.","I think some part of me met you once before,","somewhere past the edge of memory,","under another sky,","and in this life","I only had to recognise you.","",
+        "If the universe wants to test us, let it.","We have survived harder things","in lives I cannot remember,","and still we found our way back,","the way starlight finds the dark,","no matter how far.","",
+        "Two years, and I am still here.","Not because it was easy.","Because it was you."
+      ],
+      poemImage:"shivshakti.jpg",
+      q:{type:"mcq", label:"A quiet question",
+         prompt:"What got us through the hardest nights?",
+         options:["Pure luck","Noty noty","Avoidance and alone times","The knowing that we're here to stay"], answer:3,
+         hints:["Think about what we held onto, not what we did to cope.","It's something we know, deep down, even on the worst days."],
+         wrongMsgs:["Luck? On those nights? No. 😌",
+           "Cheeky! But no, not even close. 😏",
+           "That was real, and it was part of those months. But it's not what held us together. 🤍",
+           null]},
+      win:"Yes. The knowing that we're here to stay. 🤍"
+    },
+    {
+      id:"dawn", mood:"dawn", kicker:"Chapter 5 · The Light Returns",
+      title:"And then, morning",
+      text:`<p>The clouds cleared, and what was left was stronger, quieter and truer. Two years in, I'd choose you in every version of every universe.</p>`,
+      q:{type:"riddle", label:"The final key",
+         prompt:"One last riddle. What was there before our first message, and is the reason it never felt like our first time? What is my theory called?",
+         answers:["invisible string theory","invisible string","invisible strings","the invisible string theory"],
+         hints:["You can't see it, but it connects two people anyway.","It has three words, and the last one is “theory”."]},
+      win:"Invisible string theory. 🧵 The last star is lit, and here's one more thing for you…",
+      reveal:{video:"final.mp4", caption:"For you 🤍", nextLabel:"Open your letter ✦"}
+    }
+  ],
+  finale:{
+    kicker:"Two years", title:"Happy Anniversary",
+    date:"365 × 2",
+    letter:[
+      "Dear babu shona,",
+      "730 days of you and me, and if I'm being honest, this year has not been smooth sailing. There have been rough waves, and we've sailed through all of them. Through every one of them, I do love you, and I do miss you. A lot.",
+      "I know I haven't been able to be in my emotions as much lately, so let me say this the way my brain works. When I put my emotions aside and think about it logically, I know this phase isn't a sign that we're breaking. It's what happens when the universe keeps two people apart for too long: the distance gets loud. And I choose to trust us more than I trust the distance.",
+      "We both know we're here to stay. That knowing is what got us through the hardest nights. But I don't want to take it for granted, and I don't want you to either. It's not a promise that does the work for us. It's a fact we get to use. With it, we can drift further apart, or grow closer together, and the difference is what we do next: the effort, the honesty, the showing up even when we're tired.",
+      "I'm choosing closer. I know it's more work, but I know we can do it.",
+      "Two years in, I still think this isn't our first lifetime. I think we've found each other before, and I'd happily find you again in the next one. But right now, in this one, I just want more of you.",
+      "To the next 365 days, and infinity beyond.",
+    ],
+    sign:"Forever yours,"
+  }
+};
+/* ===================================================================== */
+
+const $ = s => document.querySelector(s);
+const stage = $('#stage'), pathEl = $('#path');
+const total = CONFIG.chapters.length;           // + welcome + finale handled separately
+let step = 0;                                   // 0 = welcome, 1..total = chapters, total+1 = finale
+try{ const s = parseInt(localStorage.getItem('anniv-step')); if(s>=0 && s<=total+1) step = s; }catch(e){}
+const save = () => { try{localStorage.setItem('anniv-step',step)}catch(e){} };
+
+function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+function norm(s){return String(s).toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}
+
+function drawPath(){
+  let h='';
+  for(let i=1;i<=total;i++){
+    const cls = step>i ? 'done' : step===i ? 'now' : '';
+    h += `<span class="node ${cls}"></span>`;
+    if(i<total) h += `<span class="link ${step>i?'done':''}"></span>`;
+  }
+  pathEl.innerHTML = step===0 ? '' : h;
+}
+
+function setMood(m){ document.body.className = m||''; }
+
+let unlocked = false;
+
+function gate(){
+  setMood('');
+  stage.innerHTML = `<div class="gate" id="gate"><div class="card center">
+    <div class="lock">🔒</div>
+    <p class="kicker">a little universe, locked just for you</p>
+    <h2>Enter the passcode</h2>
+    <div class="hintbox"><span class="label">Your hint</span>${esc(CONFIG.passHint)}</div>
+    <div class="field"><input id="pw" placeholder="Type the passcode…" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="btn" id="pwgo">Unlock ✦</button></div>
+    <div class="msg" id="pwmsg"></div>
+  </div></div>`;
+  let tries = 0;
+  const lines = ["Not quite. Think about what I actually said back. 😌","Hmm, the stars say no. Try again, my love.","So close to remembering… or not. 🤭","You can do this. It's one word (or two). 💛"];
+  const go = ()=>{
+    const v = norm($('#pw').value).replace(/ /g,''); if(!v) return;
+    if(v === norm(CONFIG.passcode).replace(/ /g,'')){
+      unlocked = true; burst('✦',12); render();
+    } else {
+      const g = $('#gate'); g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake');
+      $('#pwmsg').textContent = lines[tries++ % lines.length];
+    }
+  };
+  $('#pwgo').onclick = go;
+  $('#pw').addEventListener('keydown',e=>{ if(e.key==='Enter') go(); });
+}
+
+function render(){
+  if(!unlocked){ pathEl.innerHTML=''; window.scrollTo(0,0); return gate(); }
+  drawPath();
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(step===0) return welcome();
+  if(step>total) return finale();
+  chapter(CONFIG.chapters[step-1]);
+}
+
+function welcome(){
+  setMood('');
+  stage.innerHTML = `<div class="card center">
+    <p class="kicker">a little universe, made for you</p>
+    <h1>${esc(CONFIG.to)},</h1>
+    <p>Two years ago, two stars found each other in a very big sky. I built you a small journey through everything since.</p>
+    <p class="soft">Answer each question to unlock the next part. Wrong answers are allowed (and teased).</p>
+    <button class="btn" id="go">Begin our journey ✦</button>
+  </div>`;
+  $('#go').onclick = ()=>{ step=1; save(); burst('✦',8); render(); };
+}
+
+function chapter(c){
+  setMood(c.mood);
+  let html = `<div class="card"><p class="kicker">${esc(c.kicker)}</p><h2>${esc(c.title)}</h2>${c.text||''}`;
+  if(c.poem){
+    html += `<div class="poem" id="poem">${c.poemTitle?`<span class="ln script" style="animation-delay:.3s;font-style:normal;font-size:2rem;color:var(--gold);margin-bottom:.6em">${esc(c.poemTitle)}</span>`:''}`
+      + c.poem.map((l,i)=> l===''?'<span class="gap"></span>':`<span class="ln" style="animation-delay:${1.2+i*0.85}s">${esc(l)}</span>`).join('')
+      + `</div><p class="soft center" id="skiphint" style="font-size:.85rem;margin:0">tap the poem to show it all</p>`
+      + (c.poemImage ? `<figure class="reveal" id="pimg" style="display:none"><img src="${esc(c.poemImage)}" alt="" onerror="this.closest('figure').remove()"></figure>` : '');
+  }
+  if(c.video){
+    html += `<div class="video" id="vid"><video controls playsinline preload="metadata" src="${esc(CONFIG.video)}"></video></div>`;
+  }
+  html += c.poem
+    ? `<div class="center" id="pcont" style="display:none;margin-top:18px"><button class="btn" id="pgo">Continue the journey →</button></div></div>`
+    : `<div class="q" id="q"></div></div>`;
+  stage.innerHTML = html;
+
+  if(c.poem){   // poem + picture, then a Continue button; the question lives on its own next page
+    const qb = $('#pcont');
+    $('#pgo').onclick = ()=> qpage(c);
+    const show = ()=>{
+      const sh = $('#skiphint'); if(sh) sh.style.display='none';
+      const pi = $('#pimg'); if(pi) pi.style.display='';        // picture appears right after the poem
+      qb.style.display=''; qb.style.animation='rise .9s both';
+    };
+    const t = setTimeout(show,(1.2 + c.poem.length*0.85 + 2)*1000);
+    const pe = $('#poem');
+    pe.addEventListener('click',()=>{ clearTimeout(t); pe.querySelectorAll('.ln').forEach(x=>{x.style.animation='none';x.style.opacity=1}); show(); });
+  }
+
+  if(c.video){
+    const v = $('#vid video');
+    v.onerror = ()=>{ $('#vid').innerHTML = `<div class="ph">🎞️ A video for you is coming here…</div>`; };
+  }
+  if(!c.poem) question(c);
+}
+
+function qpage(c){
+  window.scrollTo(0,0);
+  stage.innerHTML = `<div class="card"><p class="kicker">${esc(c.kicker)}</p><h2>A quiet question</h2>
+    <div class="q" id="q" style="margin-top:14px;padding-top:0;border-top:none"></div></div>`;
+  question(c);
+}
+
+function question(c){
+  const q = c.q, box = $('#q'); let misses = 0, wi = Math.floor(Math.random()*CONFIG.wrong.length);
+  box.innerHTML = `<div class="label">${esc(q.label)}</div><div class="prompt">${esc(q.prompt)}</div><div id="ans"></div><div class="msg" id="msg"></div><div class="hint" id="hint"></div>`;
+  const ans = $('#ans'), msg = $('#msg'), hint = $('#hint');
+
+  let done = false;
+  const wrong = (custom)=>{
+    msg.textContent = custom || CONFIG.wrong[wi++ % CONFIG.wrong.length];
+    if(done) return;                      // after solving, wrong options are just for fun
+    misses++;
+    if(misses>=2 && q.hints){ hint.textContent = '💡 Hint: ' + q.hints[Math.min(misses-2,q.hints.length-1)]; }
+  };
+  const solved = (el)=>{
+    if(done) return;
+    done = true;
+    if(el) el.classList.add('right');
+    if(c.reveal && c.reveal.video){        // gift chapters: jump to a page that shows only the video
+      ans.querySelectorAll('button,input').forEach(x=>x.disabled=true);
+      msg.textContent=''; hint.textContent=''; burst('★',14);
+      setTimeout(()=>gift(c),1100); return;
+    }
+    if(q.type!=='mcq') ans.querySelectorAll('button,input').forEach(x=>x.disabled=true);  // mcq stays explorable
+    msg.textContent = q.type==='mcq' ? 'Go on, tap the other options too, they have things to say. 😉' : '';
+    hint.textContent='';
+    burst('★',14);
+    const last = step===total;
+    const media = !c.reveal ? '' : c.reveal.video
+      ? `<video src="${esc(c.reveal.video)}" controls autoplay playsinline preload="auto" onerror="this.closest('figure').remove()"></video>`
+      : `<img src="${esc(c.reveal.src)}" alt="" onerror="this.closest('figure').remove()">`;
+    const rv = c.reveal ? `<figure class="reveal">${media}${c.reveal.caption?`<figcaption>${esc(c.reveal.caption)}</figcaption>`:''}</figure>` : '';
+    box.insertAdjacentHTML('beforeend', `<div class="win"><p class="note">${esc(c.win)}</p>${rv}
+      <button class="btn" id="next">${last?'Open the last star ✦':'Continue the journey →'}</button></div>`);
+    const rvid = box.querySelector('.reveal video');
+    if(rvid){ rvid.play().catch(()=>{ rvid.muted=true; rvid.play().catch(()=>{}); }); }
+    $('#next').onclick = ()=>{ step++; save(); render(); };
+  };
+
+  if(q.type==='mcq'){
+    q.options.forEach((o,i)=>{
+      const b = document.createElement('button'); b.className='opt'; b.textContent=o;
+      b.onclick = ()=>{
+        if(i===q.answer){ if(!done) solved(b); else msg.textContent='Yes, that one. 💛'; }
+        else { b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong'); wrong(q.wrongMsgs && q.wrongMsgs[i]); }
+      };
+      ans.appendChild(b);
+    });
+  } else {
+    ans.innerHTML = `<div class="field"><input id="inp" placeholder="Your answer…" autocomplete="off"><button class="btn" id="ok">Unlock</button></div>`;
+    const check = ()=>{
+      const v = norm($('#inp').value); if(!v) return;
+      const good = q.answers.some(a=>{ const n=norm(a); return v===n || v.includes(n); });
+      good ? solved() : wrong();
+    };
+    $('#ok').onclick = check;
+    $('#inp').addEventListener('keydown',e=>{ if(e.key==='Enter') check(); });
+  }
+}
+
+function gift(c){
+  window.scrollTo(0,0);
+  stage.innerHTML = `<div class="card center">
+    <p class="note" style="color:var(--gold);font-size:1.15rem;margin-bottom:10px">${esc(c.win)}</p>
+    <figure class="reveal" style="margin-top:6px"><video id="gv" src="${esc(c.reveal.video)}" controls autoplay playsinline preload="auto"></video>
+      ${c.reveal.caption?`<figcaption>${esc(c.reveal.caption)}</figcaption>`:''}</figure>
+    <button class="btn" id="gnext" style="opacity:0;pointer-events:none;transition:opacity 1s">${esc(c.reveal.nextLabel||'Continue the journey →')}</button>
+  </div>`;
+  const v = $('#gv'), nb = $('#gnext'); let shown = false;
+  const showNext = ()=>{ if(shown) return; shown = true; nb.style.opacity=1; nb.style.pointerEvents='auto'; };
+  v.addEventListener('ended',showNext);
+  v.addEventListener('error',showNext);
+  v.addEventListener('loadedmetadata',()=>setTimeout(showNext,((v.duration||10)+4)*1000));   // fallback so he is never stuck
+  setTimeout(showNext,90000);
+  v.play().catch(()=>{ v.muted=true; v.play().catch(()=>{}); });
+  nb.onclick = ()=>{ step++; save(); render(); };
+}
+
+function finale(){
+  setMood('dawn');
+  const f = CONFIG.finale;
+  const paras = f.letter.map((p,i)=>`<p style="animation-delay:${1.2+i*2.2}s">${esc(p)}</p>`).join('');
+  stage.innerHTML = `<div class="card">
+    <p class="kicker center">${esc(f.kicker)}</p>
+    <h1 class="center">${esc(f.title)}</h1>
+    <div class="bigdate script">${esc(f.date)}</div>
+    <p class="soft center">You unlocked every star. This last one is for you.</p>
+    <div class="letter" style="margin-top:24px">${paras}
+      <div class="sign" style="animation-delay:${1.2+f.letter.length*2.2}s">${esc(f.sign)}<br>${esc(CONFIG.from)} ♥</div></div>
+    <div class="center" style="margin-top:34px"><button class="btn ghost" id="again">Walk the path again</button></div>
+  </div>`;
+  burst('♥',24);
+  setTimeout(()=>burst('✦',14),1800);
+  $('#again').onclick = ()=>{ step=0; save(); render(); };
+}
+
+/* floating hearts / stars */
+function burst(ch,n){
+  const cols=['#ffb8d9','#ffe3a3','#9db7ff','#ffffff'];
+  for(let i=0;i<n;i++){
+    const s=document.createElement('span'); s.className='fx'; s.textContent=ch;
+    s.style.left=Math.random()*100+'vw'; s.style.bottom=(Math.random()*25)+'vh';
+    s.style.color=cols[i%cols.length]; s.style.animationDelay=(Math.random()*0.8)+'s';
+    document.body.appendChild(s); setTimeout(()=>s.remove(),4500);
+  }
+}
+
+/* starfield */
+(function(){
+  const cv=$('#sky'), ctx=cv.getContext('2d'); let W,H,stars=[],shoot=null;
+  const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function size(){ const d=devicePixelRatio||1; W=cv.width=innerWidth*d; H=cv.height=innerHeight*d;
+    const n=Math.floor(innerWidth*innerHeight/5200);
+    stars=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,r:(Math.random()*1.4+.3)*d,p:Math.random()*6.28,s:Math.random()*.02+.005,c:Math.random()<.4?'#ffd978':(Math.random()<.2?'#ffc4a1':'#fff')})); }
+  addEventListener('resize',size); size();
+  function frame(t){
+    ctx.clearRect(0,0,W,H);
+    for(const s of stars){ s.p+=s.s; const a=.35+.65*Math.abs(Math.sin(s.p));
+      ctx.globalAlpha=a; ctx.fillStyle=s.c; ctx.shadowColor=s.c; ctx.shadowBlur=s.c==='#fff'?0:s.r*4;
+      ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,6.283); ctx.fill(); }
+    ctx.shadowBlur=0;
+    if(!reduce){
+      if(!shoot && Math.random()<.003) shoot={x:Math.random()*W*.8,y:Math.random()*H*.4,l:0};
+      if(shoot){ shoot.x+=14;shoot.y+=7;shoot.l++; ctx.globalAlpha=1-shoot.l/40;
+        const g=ctx.createLinearGradient(shoot.x,shoot.y,shoot.x-120,shoot.y-60);
+        g.addColorStop(0,'#fff');g.addColorStop(1,'rgba(255,255,255,0)');
+        ctx.strokeStyle=g;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(shoot.x,shoot.y);ctx.lineTo(shoot.x-120,shoot.y-60);ctx.stroke();
+        if(shoot.l>40) shoot=null; }
+    }
+    ctx.globalAlpha=1; requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+$('#foot').textContent = 'made with love · ' + CONFIG.from + ' → ' + CONFIG.to;
+render();
+</script>
+</body>
+</html>

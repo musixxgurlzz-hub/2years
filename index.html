@@ -130,6 +130,7 @@
      riddle -> answers[] = accepted words (lowercase, matched loosely)
    ===================================================================== */
 const CONFIG = {
+  unlockAt: "2026-12-17T00:00:00+07:00",   // site stays closed until this moment (midnight, Jakarta time)
   passcode: "chillout",     // first-page password (spaces/caps ignored)
   passHint: "What did I say to you when you first said “I love you”?",
   to: "Mainak",             // his name / nickname
@@ -263,6 +264,32 @@ function setMood(m){ document.body.className = m||''; }
 
 let unlocked = false;
 
+/* time lock: closed until CONFIG.unlockAt. Add #preview to the address to skip it while testing. */
+function isTimeLocked(){ return Date.now() < Date.parse(CONFIG.unlockAt) && location.hash !== '#preview'; }
+let lockTimer;
+function lockScreen(){
+  clearInterval(lockTimer);
+  setMood(''); pathEl.innerHTML=''; window.scrollTo(0,0);
+  const target = Date.parse(CONFIG.unlockAt);
+  const when = new Date(target).toLocaleString(undefined,{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'});
+  stage.innerHTML = `<div class="gate"><div class="card center">
+    <div class="lock">🌙</div>
+    <p class="kicker">something special is waiting for you</p>
+    <h2>Not just yet…</h2>
+    <p>This little universe opens at midnight. Come back then, and it will be ready for you.</p>
+    <div class="bigdate script" id="cd" style="font-size:2.6rem">--:--:--</div>
+    <p class="soft" style="font-size:.95rem">Opens ${esc(when)}</p>
+  </div></div>`;
+  const p = n => String(n).padStart(2,'0');
+  const tick = ()=>{
+    const ms = target - Date.now();
+    if(ms<=0){ clearInterval(lockTimer); burst('✦',16); render(); return; }
+    const s=Math.floor(ms/1000), d=Math.floor(s/86400), h=Math.floor(s%86400/3600), m=Math.floor(s%3600/60), x=s%60;
+    const el=$('#cd'); if(el) el.textContent = (d?d+'d ':'')+p(h)+':'+p(m)+':'+p(x);
+  };
+  tick(); lockTimer=setInterval(tick,1000);
+}
+
 function gate(){
   setMood('');
   stage.innerHTML = `<div class="gate" id="gate"><div class="card center">
@@ -289,6 +316,7 @@ function gate(){
 }
 
 function render(){
+  if(isTimeLocked()) return lockScreen();
   if(!unlocked){ pathEl.innerHTML=''; window.scrollTo(0,0); return gate(); }
   drawPath();
   window.scrollTo({top:0,behavior:'smooth'});
